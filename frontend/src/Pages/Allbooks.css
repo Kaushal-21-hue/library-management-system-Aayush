@@ -1,10 +1,11 @@
-.books-page{
+.books-page {
     height: 100vh;
     width: 100vw;
     background-color: wheat;
 }
 
-.books{
+/* GRID */
+.books {
     margin: 60px auto;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -13,56 +14,59 @@
     max-width: 1024px;
 }
 
-.book-card{
+/* BOOK CARD */
+.book-card {
     display: flex;
     flex-direction: column;
-    box-sizing: content-box;
+    align-items: center;
     height: auto;
     width: 250px;
-    align-items: center;
     padding: 25px;
     margin: 10px;
-    -webkit-box-shadow: 0px 2px 4px -1px rgba(0, 0, 0, 0.2), 0px 4px 5px 0px rgba(0, 0, 0, 0.14), 0px 1px 10px 0px rgba(0, 0, 0, 0.12);
-    box-shadow: 0px 2px 4px -1px rgba(0, 0, 0, 0.2), 0px 4px 5px 0px rgba(0, 0, 0, 0.14), 0px 1px 10px 0px rgba(0, 0, 0, 0.12);
+    box-shadow:
+        0px 2px 4px -1px rgba(0, 0, 0, 0.2),
+        0px 4px 5px 0px rgba(0, 0, 0, 0.14),
+        0px 1px 10px 0px rgba(0, 0, 0, 0.12);
     border-radius: 15px;
-    position: relative;
     background-color: rgb(238, 238, 238);
+    position: relative;
 }
 
-.book-card img{
+/* BOOK IMAGE */
+.book-card img {
     width: 150px;
     height: auto;
-    margin-bottom: 25px!important;
+    margin-bottom: 25px !important;
     border-radius: 18px;
+    transition: all 0.5s ease;
 }
 
-.book-card img:hover{
+.book-card img:hover {
     transform: scale(1.05);
-    transition: all ease 1.3s;
 }
 
-.bookcard-title{
-    word-wrap: break-word;
+/* TITLE */
+.bookcard-title {
     text-align: center;
     font-weight: 600;
     font-size: 16px;
 }
 
-.bookcard-author{
+/* AUTHOR */
+.bookcard-author {
     color: rgb(141, 140, 140);
     font-size: 14px;
     font-weight: 900;
 }
 
-.bookcard-category{
+/* CATEGORY LABEL */
+.bookcard-category {
+    margin-top: 10px;
     display: flex;
     flex-wrap: wrap;
-    position: absolute;
-    bottom: 5%;
-    left: 5%;
 }
 
-.bookcard-category p{
+.bookcard-category p {
     padding: 8px 15px;
     background-color: lightgray;
     font-weight: 600;
@@ -70,9 +74,73 @@
     border-radius: 5px;
 }
 
-.bookcard-emptybox{
-    height: 50px;
-    position: relative;
-    bottom: 0%;
-    background-color: rgb(0, 0, 0);
+/* GREEN ISSUE BUTTON */
+.issue-btn {
+    margin-top: 20px;
+    width: 100%;
+    background-color: #28a745;
+    padding: 12px;
+    border-radius: 8px;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+    transition: 0.2s ease-in-out;
+}
+
+.issue-btn:hover {
+    background-color: #218838;
+    transform: scale(1.03);
+}
+
+/* EXTRA SPACE SO CATEGORY DOES NOT TOUCH BUTTON */
+.bookcard-emptybox {
+    height: 20px;
+}
+
+.popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.popup-form {
+    background: #fff;
+    padding: 20px;
+    width: 350px;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+}
+
+.popup-form input {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 12px;
+}
+
+.issue-btn,
+.submit-btn,
+.cancel-btn {
+    padding: 8px 14px;
+    margin-right: 6px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.submit-btn {
+    background: green;
+    color: white;
+}
+
+.cancel-btn {
+    background: red;
+    color: white;
 }

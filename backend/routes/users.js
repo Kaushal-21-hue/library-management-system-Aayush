@@ -1,103 +1,111 @@
 import express from "express";
 import User from "../models/User.js";
+import BookTransaction from "../models/BookTransaction.js";
 
-const router = express.Router()
+const router = express.Router();
 
-/* Getting user by id */
+/* -------- GET USER DETAILS -------- */
 router.get("/getuser/:id", async (req, res) => {
     try {
-        const user = await User.findById(req.params.id).populate("activeTransactions").populate("prevTransactions")
-        const { password, updatedAt, ...other } = user._doc;
-        res.status(200).json(other);
-    } 
-    catch (err) {
-        return res.status(500).json(err);
+        const user = await User.findById(req.params.id)
+            .populate("activeTransactions")   // populate transactions
+            .populate("prevTransactions");
+        if (!user) return res.status(404).json("User not found");
+        res.status(200).json(user);
+    } catch (err) {
+        res.status(500).json(err);
     }
-})
+});
 
-/* Getting all members in the library */
-router.get("/allmembers", async (req,res)=>{
-    try{
-        const users = await User.find({}).populate("activeTransactions").populate("prevTransactions").sort({_id:-1})
-        res.status(200).json(users)
+/* -------- UPDATE USER PROFILE -------- */
+router.put("/update/:id", async (req, res) => {
+    const { age, gender, dob, address } = req.body;
+    try {
+        const updatedUser = await User.findByIdAndUpdate(
+            req.params.id,
+            { age, gender, dob, address },
+            { new: true, runValidators: true }
+        );
+        if (!updatedUser) return res.status(404).json("User not found");
+        res.status(200).json(updatedUser);
+    } catch (err) {
+        res.status(500).json(err);
     }
-    catch(err){
-        return res.status(500).json(err);
-    }
-})
+});
 
-/* Update user by id */
-router.put("/updateuser/:id", async (req, res) => {
-    if (req.body.userId === req.params.id || req.body.isAdmin) {
-        if (req.body.password) {
-            try {
-                const salt = await bcrypt.genSalt(10);
-                req.body.password = await bcrypt.hash(req.body.password, salt);
-            } catch (err) {
-                return res.status(500).json(err);
-            }
-        }
-        try {
-            const user = await User.findByIdAndUpdate(req.params.id, {
-                $set: req.body,
-            });
-            res.status(200).json("Account has been updated");
-        } catch (err) {
-            return res.status(500).json(err);
-        }
-    }
-    else {
-        return res.status(403).json("You can update only your account!");
-    }
-})
+/* -------- ISSUE A BOOK -------- */
+router.post("/issue/:id", async (req, res) => {
+    const { bookName, fromDate, toDate } = req.body;
+    try {
+        const user = await User.findById(req.params.id);
+        if (!user) return res.status(404).json("User not found");
 
-/* Adding transaction to active transactions list */
-router.put("/:id/move-to-activetransactions" , async (req,res)=>{
-    if(req.body.isAdmin){
-        try{
-            const user = await User.findById(req.body.userId);
-            await user.updateOne({$push:{activeTransactions:req.params.id}})
-            res.status(200).json("Added to Active Transaction")
-        }
-        catch(err){
-            res.status(500).json(err)
-        }
-    }
-    else{
-        res.status(403).json("Only Admin can add a transaction")
-    }
-})
+        const transaction = new BookTransaction({
+            bookName,
+            transactionType: "Issued",
+            fromDate,
+            toDate
+        });
 
-/* Adding transaction to previous transactions list and removing from active transactions list */
-router.put("/:id/move-to-prevtransactions", async (req,res)=>{
-    if(req.body.isAdmin){
-        try{
-            const user = await User.findById(req.body.userId);
-            await user.updateOne({$pull:{activeTransactions:req.params.id}})
-            await user.updateOne({$push:{prevTransactions:req.params.id}})
-            res.status(200).json("Added to Prev transaction Transaction")
-        }
-        catch(err){
-            res.status(500).json(err)
-        }
-    }
-    else{
-        res.status(403).json("Only Admin can do this")
-    }
-})
+        await transaction.save();
+        user.activeTransactions.push(transaction._id);
+        await user.save();
 
-/* Delete user by id */
-router.delete("/deleteuser/:id", async (req, res) => {
-    if (req.body.userId === req.params.id || req.body.isAdmin) {
-        try {
-            await User.findByIdAndDelete(req.params.id);
-            res.status(200).json("Account has been deleted");
-        } catch (err) {
-            return res.status(500).json(err);
-        }
-    } else {
-        return res.status(403).json("You can delete only your account!");
+        res.status(200).json({ message: "Book issued successfully", user });
+    } catch (err) {
+        res.status(500).json(err);
     }
-})
+});
 
-export default router
+/* -------- RESERVE A BOOK -------- */
+router.post("/reserve/:id", async (req, res) => {
+    const { bookName, fromDate, toDate } = req.body;
+    try {
+        const user = await User.findById(req.params.id);
+        if (!user) return res.status(404).json("User not found");
+
+        const transaction = new BookTransaction({
+            bookName,
+            transactionType: "Reserved",
+            fromDate,
+            toDate
+        });
+
+        await transaction.save();
+        user.activeTransactions.push(transaction._id);
+        await user.save();
+
+        res.status(200).json({ message: "Book reserved successfully", user });
+    } catch (err) {
+        res.status(500).json(err);
+    }
+});
+
+/* -------- RETURN BOOK (MOVE TO HISTORY) -------- */
+router.post("/return/:id", async (req, res) => {
+    const { transactionId, returnDate } = req.body;
+
+    try {
+        const user = await User.findById(req.params.id);
+        if (!user) return res.status(404).json("User not found");
+
+        const transaction = await BookTransaction.findById(transactionId);
+        if (!transaction) return res.status(404).json("Transaction not found");
+
+        transaction.returnDate = returnDate;
+        await transaction.save();
+
+        // Move from active to prevTransactions
+        user.prevTransactions.push(transaction._id);
+        user.activeTransactions = user.activeTransactions.filter(
+            (tId) => tId.toString() !== transactionId
+        );
+
+        await user.save();
+        res.status(200).json({ message: "Book returned successfully", user });
+    } catch (err) {
+        res.status(500).json(err);
+    }
+});
+
+export default router;

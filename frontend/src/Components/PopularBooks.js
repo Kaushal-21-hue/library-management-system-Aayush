@@ -4,12 +4,12 @@ import "./PopularBooks.css";
 function PopularBooks() {
   return (
     <div className="popularbooks-container">
-      <h className="popularbooks-title">Popular Books</h>
+      <h1 className="popularbooks-title">Popular Books</h1>
       <div className="popularbooks">
         <div className="popularbook-images">
           <img
             className="popular-book"
-            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRS34iIDoKVXOhKhdwsiGSLc9RJmtq_lSQDig&usqp=CAU"
+            src="https://images-na.ssl-images-amazon.com/images/I/91VokXkn8hL.jpg"
             alt=""
           ></img>
           <img

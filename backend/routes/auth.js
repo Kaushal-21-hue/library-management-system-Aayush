@@ -1,62 +1,95 @@
 import express from "express";
-import User from "../models/User.js";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import User from "../models/User.js";
 
 const router = express.Router();
 
-/* User Registration */
-router.post("/register", async (req, res) => {
+/* ============================================================
+   USER SIGNUP
+============================================================ */
+router.post("/signup", async (req, res) => {
   try {
-    /* Salting and Hashing the Password */
-    const salt = await bcrypt.genSalt(10);
-    const hashedPass = await bcrypt.hash(req.body.password, salt);
+    const { userFullName, email, password, userType, admissionId, employeeId, mobileNumber } = req.body;
 
-    /* Create a new user */
-    const newuser = await new User({
-      userType: req.body.userType,
-      userFullName: req.body.userFullName,
-      admissionId: req.body.admissionId,
-      employeeId: req.body.employeeId,
-      age: req.body.age,
-      dob: req.body.dob,
-      gender: req.body.gender,
-      address: req.body.address,
-      mobileNumber: req.body.mobileNumber,
-      email: req.body.email,
-      password: hashedPass,
-      isAdmin: req.body.isAdmin,
+    // Check required fields
+    if (!userFullName || !email || !password || !userType) {
+      return res.status(400).json({ msg: "All fields are required" });
+    }
+
+    // Check existing user
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(409).json({ msg: "Email already registered" });
+    }
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Save user
+    const newUser = new User({
+      userFullName,
+      email,
+      password: hashedPassword,
+      userType,
+      admissionId: admissionId || "",
+      employeeId: employeeId || "",
+      mobileNumber: mobileNumber || "",
     });
 
-    /* Save User and Return */
-    const user = await newuser.save();
-    res.status(200).json(user);
-  } catch (err) {
-    console.log(err);
+    await newUser.save();
+
+    res.status(201).json({ msg: "Signup successful" });
+  } catch (error) {
+    console.error("Signup Error:", error);
+    res.status(500).json({ msg: "Server error" });
   }
 });
 
-/* User Login */
+
+/* ============================================================
+   USER LOGIN
+============================================================ */
 router.post("/signin", async (req, res) => {
   try {
-    console.log(req.body, "req");
-    const user = req.body.admissionId
-      ? await User.findOne({
-          admissionId: req.body.admissionId,
-        })
-      : await User.findOne({
-          employeeId: req.body.employeeId,
-        });
+    const { email, password } = req.body;
 
-    console.log(user, "user");
+    // Check required
+    if (!email || !password) {
+      return res.status(400).json({ msg: "Email & Password required" });
+    }
 
-    !user && res.status(404).json("User not found");
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(401).json({ msg: "Invalid email or password" });
+    }
 
-    const validPass = await bcrypt.compare(req.body.password, user.password);
-    !validPass && res.status(400).json("Wrong Password");
+    // Compare passwords
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ msg: "Invalid email or password" });
+    }
 
-    res.status(200).json(user);
-  } catch (err) {
-    console.log(err);
+    // Create JWT token
+    const token = jwt.sign(
+      { id: user._id, email: user.email },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
+    );
+
+    res.status(200).json({
+      msg: "Login Successful",
+      token,
+      user: {
+        id: user._id,
+        name: user.userFullName,
+        email: user.email
+      }
+    });
+
+  } catch (error) {
+    console.error("Signin Error:", error);
+    res.status(500).json({ msg: "Server error" });
   }
 });
 

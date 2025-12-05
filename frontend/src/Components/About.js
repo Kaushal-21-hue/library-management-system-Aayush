@@ -11,22 +11,9 @@ function About() {
                 </div>
                 <div>
                     <p className="about-text">
-                        Lorem Ipsum is simply dummy text of the printing and typesetting 
-                        industry. Lorem Ipsum has been the industry's standard dummy text 
-                        ever since the 1500s, when an unknown printer took a galley of type 
-                        and scrambled it to make a type specimen book. It has survived not 
-                        only five centuries.<br/>
-                        <br/>
-                        Contrary to popular belief, Lorem Ipsum is not simply random text. 
-                        It has roots in a piece of classical Latin literature from 45 BC, 
-                        making it over 2000 years old. Richard McClintock, a Latin professor 
-                        at Hampden-Sydney College in Virginia, looked up one of the more obscure 
-                        Latin words, consectetur, from a Lorem Ipsum passage.<br/>
-                        <br/>
-                        There are many variations of passages of Lorem Ipsum available, 
-                        but the majority have suffered alteration in some form, by injected 
-                        humour<br/>
-                        <br/>
+                        A library in a Library Management System (LMS) is a digital platform that helps manage books, users, and daily library operations efficiently. It stores information about books, such as title, author, category, and availability. The system allows users to search, borrow, return, and reserve books easily.<br /><br />
+                        Librarians can track issued books, due dates, and calculate fines automatically. It reduces manual paperwork and errors by maintaining all records electronically. Overall, the library module ensures smooth, fast, and organized management of library resources.
+                        <br /><br />
                         Your suggestions for improvement are always welcome!
                     </p>
                 </div>

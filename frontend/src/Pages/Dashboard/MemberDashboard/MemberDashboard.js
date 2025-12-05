@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useState, useCallback } from "react";
 import "../AdminDashboard/AdminDashboard.css";
 import "./MemberDashboard.css";
 
@@ -14,6 +14,7 @@ import { IconButton } from "@material-ui/core";
 import { AuthContext } from "../../../Context/AuthContext";
 import axios from "axios";
 import moment from "moment";
+import { useHistory } from "react-router-dom";
 
 function MemberDashboard() {
   const [active, setActive] = useState("profile");
@@ -22,25 +23,67 @@ function MemberDashboard() {
   const API_URL = process.env.REACT_APP_API_URL;
   const { user } = useContext(AuthContext);
   const [memberDetails, setMemberDetails] = useState(null);
+  const history = useHistory();
 
-  useEffect(() => {
-    const getMemberDetails = async () => {
+  // Fetch member details
+  const getMemberDetails = useCallback(async () => {
+    if (user && user._id) {
       try {
-        const response = await axios.get(
-          API_URL + "api/users/getuser/" + user._id
-        );
+        const response = await axios.get(API_URL + "api/users/getuser/" + user._id);
         setMemberDetails(response.data);
       } catch (err) {
-        console.log("Error in fetching the member details");
+        console.log("Error fetching member details", err);
       }
-    };
-    getMemberDetails();
+    }
   }, [API_URL, user]);
 
+  useEffect(() => {
+    if (!user) {
+      history.push("/signin");
+      return;
+    }
+    getMemberDetails();
+  }, [getMemberDetails, user, history]);
+
+  useEffect(() => {
+    const handleFocus = () => getMemberDetails();
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [getMemberDetails]);
+
+  const activeCount = memberDetails?.activeTransactions?.filter(
+    (t) => t.transactionType === "Issued"
+  ).length || 0;
+
+  const reservedCount = memberDetails?.activeTransactions?.filter(
+    (t) => t.transactionType === "Reserved"
+  ).length || 0;
+
+  // Logout
   const logout = () => {
     localStorage.removeItem("user");
     window.location.reload();
   };
+
+  // Update profile
+  const handleProfileUpdate = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await axios.put(`${API_URL}api/users/update/${user._id}`, {
+        age: memberDetails.age,
+        gender: memberDetails.gender,
+        dob: memberDetails.dob,
+        address: memberDetails.address,
+      });
+      alert("Profile updated successfully!");
+      setMemberDetails(res.data);
+    } catch (err) {
+      alert("Failed to update profile");
+      console.error(err);
+    }
+  };
+
+  if (!user) return null;
 
   return (
     <div className="dashboard">
@@ -50,89 +93,40 @@ function MemberDashboard() {
             {sidebar ? (
               <CloseIcon style={{ fontSize: 25, color: "rgb(234, 68, 74)" }} />
             ) : (
-              <DoubleArrowIcon
-                style={{ fontSize: 25, color: "rgb(234, 68, 74)" }}
-              />
+              <DoubleArrowIcon style={{ fontSize: 25, color: "rgb(234, 68, 74)" }} />
             )}
           </IconButton>
         </div>
-        <div
-          className={sidebar ? "dashboard-options active" : "dashboard-options"}
-        >
+
+        <div className={sidebar ? "dashboard-options active" : "dashboard-options"}>
           <div className="dashboard-logo">
             <LibraryBooksIcon style={{ fontSize: 50 }} />
             <p className="logo-name">LCMS</p>
           </div>
+
           <a
             href="#profile@member"
-            className={`dashboard-option ${
-              active === "profile" ? "clicked" : ""
-            }`}
-            onClick={() => {
-              setActive("profile");
-              setSidebar(false);
-            }}
+            className={`dashboard-option ${active === "profile" ? "clicked" : ""}`}
+            onClick={() => { setActive("profile"); setSidebar(false); }}
           >
             <AccountCircleIcon className="dashboard-option-icon" /> Profile
           </a>
-          <a
-            href="#activebooks@member"
-            className={`dashboard-option ${
-              active === "active" ? "clicked" : ""
-            }`}
-            onClick={() => {
-              setActive("active");
-              setSidebar(false);
-            }}
-          >
-            <LocalLibraryIcon className="dashboard-option-icon" /> Active
-          </a>
-          <a
-            href="#reservedbook@member"
-            className={`dashboard-option ${
-              active === "reserved" ? "clicked" : ""
-            }`}
-            onClick={() => {
-              setActive("reserved");
-              setSidebar(false);
-            }}
-          >
-            <BookIcon className="dashboard-option-icon" /> Reserved
-          </a>
-          <a
-            href="#history@member"
-            className={`dashboard-option ${
-              active === "history" ? "clicked" : ""
-            }`}
-            onClick={() => {
-              setActive("history");
-              setSidebar(false);
-            }}
-          >
-            <HistoryIcon className="dashboard-option-icon" /> History
-          </a>
+
           <a
             href="#profile@member"
-            className={`dashboard-option ${
-              active === "logout" ? "clicked" : ""
-            }`}
-            onClick={() => {
-              logout();
-              setSidebar(false);
-            }}
+            className={`dashboard-option ${active === "logout" ? "clicked" : ""}`}
+            onClick={() => { logout(); setSidebar(false); }}
           >
-            <PowerSettingsNewIcon className="dashboard-option-icon" /> Log out{" "}
+            <PowerSettingsNewIcon className="dashboard-option-icon" /> Log out
           </a>
         </div>
 
         <div className="dashboard-option-content">
+
+          {/* PROFILE SECTION */}
           <div className="member-profile-content" id="profile@member">
             <div className="user-details-topbar">
-              <img
-                className="user-profileimage"
-                src="./assets/images/Profile.png"
-                alt=""
-              ></img>
+              <img className="user-profileimage" src="/assets/images/Profile.png" alt="" />
               <div className="user-info">
                 <p className="user-name">{memberDetails?.userFullName}</p>
                 <p className="user-id">
@@ -144,177 +138,90 @@ function MemberDashboard() {
                 <p className="user-phone">{memberDetails?.mobileNumber}</p>
               </div>
             </div>
+
             <div className="user-details-specific">
               <div className="specific-left">
-                <div className="specific-left-top">
-                  <p className="specific-left-topic">
-                    <span style={{ fontSize: "18px" }}>
-                      <b>Age</b>
-                    </span>
-                    <span style={{ fontSize: "16px" }}>
-                      {memberDetails?.age}
-                    </span>
-                  </p>
-                  <p className="specific-left-topic">
-                    <span style={{ fontSize: "18px" }}>
-                      <b>Gender</b>
-                    </span>
-                    <span style={{ fontSize: "16px" }}>
-                      {memberDetails?.gender}
-                    </span>
-                  </p>
-                </div>
-                <div className="specific-left-bottom">
-                  <p className="specific-left-topic">
-                    <span style={{ fontSize: "18px" }}>
-                      <b>DOB</b>
-                    </span>
-                    <span style={{ fontSize: "16px" }}>
-                      {memberDetails?.dob}
-                    </span>
-                  </p>
-                  <p className="specific-left-topic">
-                    <span style={{ fontSize: "18px" }}>
-                      <b>Address</b>
-                    </span>
-                    <span style={{ fontSize: "16px" }}>
-                      {memberDetails?.address}
-                    </span>
-                  </p>
-                </div>
+                <form onSubmit={handleProfileUpdate}>
+                  <div className="specific-left-top">
+                    <label>
+                      <b>Age:</b>
+                      <input
+                        type="number"
+                        value={memberDetails?.age || ""}
+                        onChange={(e) =>
+                          setMemberDetails({ ...memberDetails, age: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label>
+                      <b>Gender:</b>
+                      <select
+                        value={memberDetails?.gender || ""}
+                        onChange={(e) =>
+                          setMemberDetails({ ...memberDetails, gender: e.target.value })
+                        }
+                      >
+                        <option value="">Select</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div className="specific-left-bottom">
+                    <label>
+                      <b>DOB:</b>
+                      <input
+                        type="date"
+                        value={memberDetails?.dob || ""}
+                        onChange={(e) =>
+                          setMemberDetails({ ...memberDetails, dob: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label>
+                      <b>Address:</b>
+                      <input
+                        type="text"
+                        value={memberDetails?.address || ""}
+                        onChange={(e) =>
+                          setMemberDetails({ ...memberDetails, address: e.target.value })
+                        }
+                      />
+                    </label>
+                  </div>
+                  <button type="submit" className="update-profile-btn">
+                    Update Profile
+                  </button>
+                </form>
               </div>
+
               <div className="specific-right">
                 <div className="specific-right-top">
-                  <p className="specific-right-topic">
-                    <b>Points</b>
-                  </p>
-                  <p
-                    style={{
-                      fontSize: "25px",
-                      fontWeight: "500",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      marginTop: "15px",
-                    }}
-                  >
-                    540
-                  </p>
+                  <p className="specific-right-topic"><b>Active Books</b></p>
+                  <p style={{
+                    fontSize: "25px",
+                    fontWeight: "500",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginTop: "15px"
+                  }}>{activeCount}</p>
                 </div>
                 <div className="dashboard-title-line"></div>
                 <div className="specific-right-bottom">
-                  <p className="specific-right-topic">
-                    <b>Rank</b>
-                  </p>
-                  <p
-                    style={{
-                      fontSize: "25px",
-                      fontWeight: "500",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      marginTop: "15px",
-                    }}
-                  >
-                    {memberDetails?.points}
-                  </p>
+                  <p className="specific-right-topic"><b>Reserved Books</b></p>
+                  <p style={{
+                    fontSize: "25px",
+                    fontWeight: "500",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginTop: "15px"
+                  }}>{reservedCount}</p>
                 </div>
               </div>
             </div>
-          </div>
-
-          <div className="member-activebooks-content" id="activebooks@member">
-            <p className="member-dashboard-heading">Issued</p>
-            <table className="activebooks-table">
-              <tr>
-                <th>S.No</th>
-                <th>Book-Name</th>
-                <th>From Date</th>
-                <th>To Date</th>
-                <th>Fine</th>
-              </tr>
-              {memberDetails?.activeTransactions
-                ?.filter((data) => {
-                  return data.transactionType === "Issued";
-                })
-                .map((data, index) => {
-                  return (
-                    <tr key={index}>
-                      <td>{index + 1}</td>
-                      <td>{data.bookName}</td>
-                      <td>{data.fromDate}</td>
-                      <td>{data.toDate}</td>
-                      <td>
-                        {Math.floor(
-                          (Date.parse(moment(new Date()).format("MM/DD/YYYY")) -
-                            Date.parse(data.toDate)) /
-                            86400000
-                        ) <= 0
-                          ? 0
-                          : Math.floor(
-                              (Date.parse(
-                                moment(new Date()).format("MM/DD/YYYY")
-                              ) -
-                                Date.parse(data.toDate)) /
-                                86400000
-                            ) * 10}
-                      </td>
-                    </tr>
-                  );
-                })}
-            </table>
-          </div>
-
-          <div
-            className="member-reservedbooks-content"
-            id="reservedbooks@member"
-          >
-            <p className="member-dashboard-heading">Reserved</p>
-            <table className="activebooks-table">
-              <tr>
-                <th>S.No</th>
-                <th>Book-Name</th>
-                <th>From</th>
-                <th>To</th>
-              </tr>
-              {memberDetails?.activeTransactions
-                ?.filter((data) => {
-                  return data.transactionType === "Reserved";
-                })
-                .map((data, index) => {
-                  return (
-                    <tr key={index}>
-                      <td>{index + 1}</td>
-                      <td>{data.bookName}</td>
-                      <td>{data.fromDate}</td>
-                      <td>{data.toDate}</td>
-                    </tr>
-                  );
-                })}
-            </table>
-          </div>
-          <div className="member-history-content" id="history@member">
-            <p className="member-dashboard-heading">History</p>
-            <table className="activebooks-table">
-              <tr>
-                <th>S.No</th>
-                <th>Book-Name</th>
-                <th>From</th>
-                <th>To</th>
-                <th>Return Date</th>
-              </tr>
-              {memberDetails?.prevTransactions?.map((data, index) => {
-                return (
-                  <tr key={index}>
-                    <td>{index + 1}</td>
-                    <td>{data.bookName}</td>
-                    <td>{data.fromDate}</td>
-                    <td>{data.toDate}</td>
-                    <td>{data.returnDate}</td>
-                  </tr>
-                );
-              })}
-            </table>
           </div>
         </div>
       </div>

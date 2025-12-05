@@ -11,7 +11,7 @@ import categoryRoutes from "./routes/categories.js";
 /* App Config */
 dotenv.config();
 const app = express();
-const port = process.env.PORT || 4000;
+const port = 4000;
 
 /* Middlewares */
 app.use(express.json());
@@ -25,17 +25,13 @@ app.use("/api/transactions", transactionRoutes);
 app.use("/api/categories", categoryRoutes);
 
 /* MongoDB connection */
-mongoose.connect(
-  process.env.MONGO_URL,
-  {
-    useCreateIndex: true,
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  },
-  () => {
+mongoose.connect(process.env.MONGO_URL)
+  .then(() => {
     console.log("MONGODB CONNECTED");
-  }
-);
+  })
+  .catch((error) => {
+    console.error("MongoDB connection error:", error);
+  });
 
 app.get("/", (req, res) => {
   res.status(200).send("Welcome to LibraryApp");

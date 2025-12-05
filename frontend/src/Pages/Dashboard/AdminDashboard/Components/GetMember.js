@@ -32,7 +32,7 @@ function GetMember() {
 
     useEffect(() => {
         const getMemberDetails = async () => {
-            if(memberId !== null){
+            if (memberId !== null) {
                 try {
                     const response = await axios.get(API_URL + "api/users/getuser/" + memberId)
                     setMemberDetails(response.data)
@@ -62,7 +62,7 @@ function GetMember() {
             <div style={memberId === null ? { display: "none" } : {}}>
                 <div className="member-profile-content" id="profile@member" style={memberId === null ? { display: "none" } : {}}>
                     <div className="user-details-topbar">
-                        <img className="user-profileimage" src="./assets/images/Profile.png" alt=""></img>
+                        <img className="user-profileimage" src="/assets/images/Profile.png" alt=""></img>
                         <div className="user-info">
                             <p className="user-name">{memberDetails?.userFullName}</p>
                             <p className="user-id">{memberDetails?.userType === "Student" ? memberDetails?.admissionId : memberDetails?.employeeId}</p>
@@ -78,7 +78,7 @@ function GetMember() {
                                         <b>Age</b>
                                     </span>
                                     <span style={{ fontSize: "16px" }}>
-                                    {memberDetails?.age}
+                                        {memberDetails?.age}
                                     </span>
                                 </p>
                                 <p style={{ display: "flex", flex: "0.5", flexDirection: "column" }}>
@@ -86,7 +86,7 @@ function GetMember() {
                                         <b>Gender</b>
                                     </span>
                                     <span style={{ fontSize: "16px" }}>
-                                    {memberDetails?.gender}
+                                        {memberDetails?.gender}
                                     </span>
                                 </p>
                             </div>
@@ -166,7 +166,7 @@ function GetMember() {
                             }).map((data, index) => {
                                 return (
                                     <tr key={index}>
-                                        <td>{index+1}</td>
+                                        <td>{index + 1}</td>
                                         <td>{data.bookName}</td>
                                         <td>{data.fromDate}</td>
                                         <td>{data.toDate}</td>
@@ -190,7 +190,7 @@ function GetMember() {
                             memberDetails?.prevTransactions?.map((data, index) => {
                                 return (
                                     <tr key={index}>
-                                        <td>{index+1}</td>
+                                        <td>{index + 1}</td>
                                         <td>{data.bookName}</td>
                                         <td>{data.fromDate}</td>
                                         <td>{data.toDate}</td>

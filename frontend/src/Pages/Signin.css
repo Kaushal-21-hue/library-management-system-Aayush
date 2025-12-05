@@ -27,7 +27,7 @@ form {
   padding: 30px;
 }
 
-.error-message{
+.error-message {
   color: red;
   font-weight: bold;
 }
@@ -52,7 +52,7 @@ form {
   margin: 25px 0;
 }
 
-.persontype-question{
+.persontype-question {
   display: flex;
   align-items: center;
   justify-content: space-between;

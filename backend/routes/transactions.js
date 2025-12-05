@@ -1,6 +1,7 @@
 import express from "express"
 import Book from "../models/Book.js"
 import BookTransaction from "../models/BookTransaction.js"
+import User from "../models/User.js"
 
 const router = express.Router()
 
@@ -69,5 +70,29 @@ router.delete("/remove-transaction/:id", async (req, res) => {
         return res.status(403).json("You dont have permission to delete a book!");
     }
 })
+
+router.post("/issue", async (req, res) => {
+    try {
+        const { userId, bookName } = req.body;
+        // Assuming userId is the borrowerId, and we need borrowerName
+        // For now, placeholder borrowerName, in real app get from User model
+        const borrowerName = "Placeholder Name"; // TODO: Fetch from User model
+
+        const newTransaction = new BookTransaction({
+            bookId: "placeholderBookId", // TODO: Fetch actual bookId from Book model
+            borrowerId: userId,
+            bookName,
+            borrowerName,
+            transactionType: "Issued",
+            fromDate: new Date().toISOString().split('T')[0],
+            toDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 14 days later
+        });
+
+        const transaction = await newTransaction.save();
+        res.status(200).json(transaction);
+    } catch (err) {
+        res.status(500).json(err);
+    }
+});
 
 export default router
